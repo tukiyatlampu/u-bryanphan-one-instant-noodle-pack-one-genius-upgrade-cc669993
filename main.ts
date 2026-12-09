@@ -77,6 +77,27 @@ function validate(entry: string): void {
       `entry must be exactly one sentence (one of . ! ?), found ${sentenceEnders.length}`,
     );
   }
+  // Stricter one-sentence rule (revision): the sole period must be the
+  // terminal period, so no abbreviations or initials may hide extra
+  // sentence-like breaks ("e.g.", "i.e.", "etc.", "Dr.", "A."). The body
+  // before that final period must therefore contain no period at all.
+  const body = entry.slice(0, -1);
+  if (body.includes(".")) {
+    fail(
+      "entry must have exactly one terminal period and no abbreviations (found a period before the end)",
+    );
+  }
+  if (/\b(?:e\.g|i\.e|etc|mr|mrs|ms|dr|vs|approx)\b/i.test(entry)) {
+    fail("entry must not contain abbreviations");
+  }
+  // A genius upgrade must be reproducible, so it has to name a measured
+  // quantity: a digit (optionally decimal) followed by a kitchen unit.
+  // This entry satisfies it with "2 tbsp"; a vague "some water" would fail.
+  if (!/\b\d+(?:\.\d+)?\s+(?:tbsp|tsp|cups?|ml|g|oz)\b/.test(entry)) {
+    fail(
+      "entry must mention a measured quantity (a digit followed by tbsp, tsp, cup, ml, g, or oz)",
+    );
+  }
   for (const beat of REQUIRED_BEATS) {
     if (!entry.includes(beat)) {
       fail(`entry is missing required beat: ${JSON.stringify(beat)}`);
